@@ -9,6 +9,7 @@
 
 🔗 **Streamlit App (Recommendation System):**  
 👉 https://om-spotify-recommendation-system.streamlit.app/
+
 🔗 **Project Documentation Website (Whitepaper UI):**  
 👉 https://spotify-doc-website.netlify.app/
 
