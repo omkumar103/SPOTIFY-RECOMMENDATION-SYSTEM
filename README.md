@@ -99,7 +99,7 @@ Cluster Assignment → Recommendation Engine → Streamlit UI
 
 ## 📸 Screenshots
 
-> Add screenshots here (optional)
+<img width="1918" height="983" alt="image" src="https://github.com/user-attachments/assets/796f4f5f-7439-4a28-a676-fed403612d5b" />
 
 ---
 
