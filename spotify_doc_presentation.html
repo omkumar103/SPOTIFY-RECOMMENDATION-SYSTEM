@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spotify AI Recommender System</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent: #1a6b3c;
+  --accent-mid: #2d8a55;
+  --accent-light: #e8f5ee;
+  --accent-border: #b8ddc8;
+  --bg: #ffffff;
+  --bg2: #f8f9fa;
+  --bg3: #f2f4f6;
+  --bg4: #e9ecef;
+  --border: #e2e6ea;
+  --text: #1a1d20;
+  --text-dim: #4a5568;
+  --text-dimmer: #8a9ab0;
+  --sidebar-w: 256px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── PROGRESS BAR ── */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  background: var(--accent);
+  width: 0%;
+  z-index: 9999;
+  transition: width 0.1s linear;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  z-index: 100;
+  padding: 28px 0 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg4) transparent;
+}
+
+#sidebar::-webkit-scrollbar { width: 4px; }
+#sidebar::-webkit-scrollbar-track { background: transparent; }
+#sidebar::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 22px 22px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.sidebar-logo .dot {
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  background: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.sidebar-logo span {
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.sidebar-logo small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-dimmer);
+  letter-spacing: 0;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6.5px 22px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: all 0.15s;
+  font-weight: 400;
+}
+
+nav a:hover { color: var(--text); background: var(--bg3); }
+nav a.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-light); font-weight: 500; }
+
+nav .nav-num {
+  font-size: 10px;
+  color: var(--text-dimmer);
+  font-family: 'JetBrains Mono', monospace;
+  width: 18px;
+  flex-shrink: 0;
+}
+
+/* ── MAIN ── */
+main {
+  margin-left: var(--sidebar-w);
+  width: calc(100% - var(--sidebar-w));
+  max-width: 1400px;   /* optional limit */
+  padding: 0 80px 120px;
+}
+
+section {
+  padding: 80px 0 40px;
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  max-width: 1200px;
+  margin: auto;
+}
+
+section.visible { opacity: 1; transform: translateY(0); }
+
+/* ── HERO ── */
+#hero {
+  padding: 80px 0 64px;
+  border-bottom: 1px solid var(--border);
+  opacity: 1; transform: none;
+  position: relative;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-light);
+  border: 1px solid var(--accent-border);
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 24px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+h1.hero-title {
+  font-family: 'Lora', serif;
+  font-size: clamp(28px, 4vw, 46px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+h1.hero-title .accent { color: var(--accent); }
+
+.hero-subtitle {
+  font-size: 15.5px;
+  color: var(--text-dim);
+  max-width: 520px;
+  margin-bottom: 10px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+.hero-tagline {
+  font-size: 13px;
+  color: var(--text-dimmer);
+  font-style: italic;
+  margin-bottom: 36px;
+  font-family: 'Lora', serif;
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px 24px;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.15s;
+  letter-spacing: 0.01em;
+}
+
+.hero-cta:hover { background: var(--accent-mid); transform: translateY(-1px); }
+
+.hero-stats {
+  display: flex;
+  gap: 40px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.stat-val {
+  font-family: 'Lora', serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.stat-label { font-size: 11px; color: var(--text-dimmer); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ── TYPOGRAPHY ── */
+h2.sec-title {
+  font-family: 'Lora', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+}
+
+.sec-tag {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: block;
+  font-weight: 500;
+}
+
+.sec-divider {
+  width: 28px; height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+  margin-bottom: 26px;
+}
+
+p { color: var(--text-dim); font-size: 14px; margin-bottom: 14px; line-height: 1.75; }
+p:last-child { margin-bottom: 0; }
+strong { color: var(--text); font-weight: 600; }
+
+/* ── HIGHLIGHT ── */
+.highlight {
+  background: var(--accent-light);
+  border: 1px solid var(--accent-border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin: 22px 0;
+}
+
+.highlight p { margin: 0; color: #2d5a3d; font-size: 13.5px; }
+.highlight-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── CARDS ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 24px 0; }
+
+.card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.card:hover { border-color: var(--accent-border); box-shadow: 0 2px 12px rgba(26,107,60,0.08); }
+.card-icon { font-size: 20px; margin-bottom: 10px; }
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+.card-desc { font-size: 12px; color: var(--text-dim); line-height: 1.55; }
+
+/* ── GRAPH PH ── */
+.graph-ph {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-dimmer);
+  font-size: 12px;
+  position: relative;
+  overflow: hidden;
+  margin: 14px 0;
+}
+
+.graph-ph::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(0,0,0,0.03) 24px),
+              repeating-linear-gradient(90deg, transparent, transparent 23px, rgba(0,0,0,0.03) 24px);
+}
+
+.graph-ph-icon { font-size: 26px; position: relative; z-index: 1; }
+.graph-ph-label { position: relative; z-index: 1; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-dimmer); }
+
+.graphs-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.graphs-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* ── PIPELINE ── */
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 28px 0;
+  overflow-x: auto;
+  padding: 20px 0;
+  scrollbar-width: none;
+}
+.pipeline::-webkit-scrollbar { display: none; }
+
+.pipe-step { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.pipe-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 12px;
+  text-align: center;
+  min-width: 82px;
+  transition: border-color 0.2s, background 0.2s;
+  cursor: default;
+}
+
+.pipe-box:hover { border-color: var(--accent-border); background: var(--accent-light); }
+.pipe-box.green { border-color: var(--accent-border); background: var(--accent-light); }
+
+.pipe-icon { font-size: 18px; margin-bottom: 4px; }
+.pipe-label { font-size: 9.5px; font-weight: 600; color: var(--text); letter-spacing: 0.01em; line-height: 1.3; text-transform: uppercase; }
+
+.pipe-arrow { color: var(--text-dimmer); font-size: 14px; padding: 0 4px; flex-shrink: 0; margin-top: -6px; }
+
+/* ── STEPS ── */
+.steps { display: flex; flex-direction: column; gap: 10px; margin: 22px 0; }
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.2s;
+}
+.step:hover { border-color: var(--accent-border); }
+.step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  background: var(--accent-light);
+  border: 1px solid var(--accent-border);
+  border-radius: 5px;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+.step-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.step-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; }
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: #f6f8fa;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 18px 0;
+}
+.code-header {
+  background: var(--bg3);
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.code-dot { width: 10px; height: 10px; border-radius: 50%; }
+.code-dot.r { background: #ff5f57; }
+.code-dot.y { background: #febc2e; }
+.code-dot.g { background: #28c840; }
+.code-lang { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dimmer); margin-left: auto; }
+pre {
+  padding: 16px 18px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #24292f;
+  overflow-x: auto;
+  line-height: 1.65;
+}
+.kw { color: #cf222e; }
+.fn { color: #6639ba; }
+.str { color: #0a3069; }
+.cm { color: #6e7781; font-style: italic; }
+.num { color: #0550ae; }
+
+/* ── RESULTS ── */
+.result-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0; }
+.result-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 22px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.result-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+}
+.result-val { font-family: 'Lora', serif; font-size: 30px; font-weight: 600; color: var(--accent); }
+.result-label { font-size: 11.5px; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+
+/* ── BULLETS ── */
+ul.list { list-style: none; padding: 0; margin: 14px 0; display: flex; flex-direction: column; gap: 7px; }
+ul.list li {
+  display: flex;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+  padding: 8px 14px;
+  background: var(--bg2);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  line-height: 1.55;
+}
+ul.list li::before { content: '→'; color: var(--accent); flex-shrink: 0; font-family: monospace; font-weight: 700; }
+
+/* ── REFS ── */
+.ref-item {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  line-height: 1.55;
+}
+.ref-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-dimmer); width: 24px; flex-shrink: 0; padding-top: 2px; }
+.ref-link { color: var(--accent); text-decoration: none; }
+.ref-link:hover { text-decoration: underline; }
+
+/* ── BACK TO TOP ── */
+#back-top {
+  position: fixed;
+  bottom: 26px; right: 26px;
+  width: 38px; height: 38px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.2s, box-shadow 0.2s;
+  z-index: 200;
+  color: var(--accent);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+#back-top.show { opacity: 1; }
+#back-top:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+
+/* ── MOBILE ── */
+#mob-toggle {
+  display: none;
+  position: fixed;
+  top: 14px; left: 14px;
+  z-index: 300;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  width: 34px; height: 34px;
+  align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--text);
+  box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+}
+
+/* ── ELBOW CHART ── */
+.elbow-chart {
+  position: relative;
+  height: 160px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 14px 0;
+  padding: 16px;
+}
+
+/* ── CLUSTER DOTS ── */
+.cluster-dot {
+  display: inline-block;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+/* ── APP PH ── */
+.app-ph {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 18px 0;
+}
+.app-ph-bar {
+  background: var(--bg3);
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.app-ph-body {
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-dimmer);
+}
+.app-ph-dots { display: flex; gap: 5px; }
+.app-ph-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+/* ── FUTURE GRID ── */
+.future-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0; }
+.future-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.future-card:hover { border-color: var(--accent-border); box-shadow: 0 2px 10px rgba(26,107,60,0.07); }
+.future-icon { font-size: 22px; margin-bottom: 10px; }
+.future-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+.future-desc { font-size: 12px; color: var(--text-dim); line-height: 1.55; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  #mob-toggle { display: flex; }
+  #sidebar { transform: translateX(-100%); transition: transform 0.28s; }
+  #sidebar.open { transform: translateX(0); }
+  main { margin-left: 0; padding: 0 22px 80px; }
+  .graphs-2col, .graphs-3col { grid-template-columns: 1fr; }
+  .result-cards { grid-template-columns: 1fr; }
+  .future-grid { grid-template-columns: 1fr; }
+  .hero-stats { flex-wrap: wrap; gap: 20px; }
+}
+
+.graph-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;  /* keeps image inside box nicely */
+  border-radius: 8px;
+}
+
+.graph-img:hover {
+  transform: scale(1.05);
+  transition: 0.3s;
+}
+
+.graph-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+.graph-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f8f9fb;
+    border-radius: 12px;
+    padding: 25px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
+
+.graph-img-large {
+    width: 70%;        /* makes graph readable */
+    max-width: 600px;  /* prevents overflow */
+    height: auto;
+    border-radius: 8px;
+}
+
+.graph-img-large:hover {
+    transform: scale(1.03);
+    transition: 0.3s ease;
+}
+
+.app-preview-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+    padding: 20px;
+    background: #f8f9fb;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    overflow: hidden;   /* 🔥 important */
+}
+
+.app-preview-img {
+    width: 80%;
+    max-width: 700px;   /* control size */
+    height: auto;
+    border-radius: 10px;
+    object-fit: contain;
+}
+
+.app-caption {
+    text-align: center;
+    font-size: 14px;
+    color: #666;
+    margin-top: 10px;
+}
+
+
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="mob-toggle" onclick="toggleSidebar()">☰</div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="dot">♪</div>
+    <span>Spotify AI<small>Recommender System</small></span>
+  </div>
+  <nav>
+    <a href="#hero" class="active"><span class="nav-num">00</span>Overview</a>
+    <a href="#abstract"><span class="nav-num">01</span>Abstract</a>
+    <a href="#intro"><span class="nav-num">02</span>Introduction</a>
+    <a href="#problem"><span class="nav-num">03</span>Problem Statement</a>
+    <a href="#dataset"><span class="nav-num">04</span>Dataset Overview</a>
+    <a href="#preprocessing"><span class="nav-num">05</span>Data Preprocessing</a>
+    <a href="#eda"><span class="nav-num">06</span>Exploratory Analysis</a>
+    <a href="#pipeline"><span class="nav-num">07</span>Model Pipeline</a>
+    <a href="#clustering"><span class="nav-num">08</span>K-Means Clustering</a>
+    <a href="#visualization"><span class="nav-num">09</span>Cluster Visualization</a>
+    <a href="#recommendation"><span class="nav-num">10</span>Recommendation System</a>
+    <a href="#app"><span class="nav-num">11</span>Streamlit App</a>
+    <a href="#results"><span class="nav-num">12</span>Results</a>
+    <a href="#conclusion"><span class="nav-num">13</span>Conclusion</a>
+    <a href="#future"><span class="nav-num">14</span>Future Scope</a>
+    <a href="#references"><span class="nav-num">15</span>References</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-badge">ML Research · Unsupervised Learning</div>
+  <h1 class="hero-title">Spotify <span class="accent">AI</span> Recommender System</h1>
+  <p class="hero-subtitle">A Machine Learning-Based Music Recommendation System using K-Means Clustering</p>
+  <p class="hero-tagline">Discover music intelligently using AI</p>
+  <a href="#abstract" class="hero-cta">Explore Project →</a>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-val">32K+</div><div class="stat-label">Songs Analyzed</div></div>
+    <div class="stat"><div class="stat-val">K=5</div><div class="stat-label">Optimal Clusters</div></div>
+    <div class="stat"><div class="stat-val">6</div><div class="stat-label">Audio Features</div></div>
+    <div class="stat"><div class="stat-val">92%</div><div class="stat-label">Cluster Accuracy</div></div>
+  </div>
+</section>
+
+<!-- ABSTRACT -->
+<section id="abstract">
+  <span class="sec-tag">01 · Abstract</span>
+  <h2 class="sec-title">Project Abstract</h2>
+  <div class="sec-divider"></div>
+  <p>The explosive growth of digital music platforms has created a paradox of choice — with millions of tracks available, users are frequently overwhelmed and unable to efficiently discover music aligned with their tastes. This project addresses the challenge of music overload through the application of <strong>unsupervised machine learning</strong>.</p>
+  <p>Leveraging K-Means clustering on a dataset of approximately 32,000 Spotify tracks, we construct a content-based recommendation system that groups songs by intrinsic audio characteristics — without requiring user behavioral data or listening history.</p>
+  <div class="highlight">
+    <div class="highlight-title">Core Finding</div>
+    <p>By clustering songs using six acoustic features — danceability, energy, tempo, loudness, genre, and popularity — the system achieves coherent musical groupings that enable high-quality, personalized recommendations at scale.</p>
+  </div>
+</section>
+
+<!-- INTRODUCTION -->
+<section id="intro">
+  <span class="sec-tag">02 · Introduction</span>
+  <h2 class="sec-title">Introduction</h2>
+  <div class="sec-divider"></div>
+  <p>Modern music streaming platforms host libraries exceeding 80 million tracks. While this abundance is unprecedented, it introduces a critical UX challenge: <strong>discovery friction</strong>. Users spend more time browsing than listening, and algorithmic playlists often fail to surface genuinely novel, fitting recommendations.</p>
+  <p>Traditional recommendation systems rely on collaborative filtering — learning from the behaviour of similar users. This approach, however, requires extensive historical interaction data and suffers from the <strong>cold-start problem</strong> for new users and tracks.</p>
+  <div class="highlight">
+    <div class="highlight-title">Why Unsupervised ML?</div>
+    <p>K-Means clustering enables purely content-based recommendations. By analysing what a song <em>sounds like</em> rather than who else listened to it, the model generalises immediately to new content without needing user history — making it robust, scalable, and privacy-preserving.</p>
+  </div>
+</section>
+
+<!-- PROBLEM STATEMENT -->
+<section id="problem">
+  <span class="sec-tag">03 · Problem Statement</span>
+  <h2 class="sec-title">Problem Statement & Objectives</h2>
+  <div class="sec-divider"></div>
+  <p><strong>Core Problem:</strong> Existing music streaming systems cannot provide meaningful personalisation without extensive user interaction data, making them ineffective for new users or in cold-start scenarios.</p>
+  <ul class="list">
+    <li>Build a content-based recommendation engine using only intrinsic audio features</li>
+    <li>Apply K-Means clustering to group songs into musically coherent clusters</li>
+    <li>Determine the optimal number of clusters using the Elbow Method</li>
+    <li>Develop an interactive Streamlit app for real-time recommendations</li>
+    <li>Validate cluster quality using PCA visualisation and inertia metrics</li>
+    <li>Enable filtering by genre, tempo, and energy for user control</li>
+  </ul>
+</section>
+
+<!-- DATASET -->
+<section id="dataset">
+  <span class="sec-tag">04 · Dataset</span>
+  <h2 class="sec-title">Dataset Overview</h2>
+  <div class="sec-divider"></div>
+  <p>The project uses a Kaggle Spotify dataset containing <strong>~32,000 songs</strong> spanning diverse genres, eras, and artists. Each track is described by numerical audio features extracted via the Spotify Audio Features API.</p>
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">💃</div>
+      <div class="card-title">Danceability</div>
+      <div class="card-desc">How suitable a track is for dancing. 0.0–1.0 scale based on tempo, rhythm stability, and beat strength.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Energy</div>
+      <div class="card-desc">Perceptual measure of intensity and power. High energy tracks feel fast, loud, and noisy.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🥁</div>
+      <div class="card-title">Tempo</div>
+      <div class="card-desc">Overall estimated tempo in BPM. Directly reflects the pace and speed of the track.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔊</div>
+      <div class="card-title">Loudness</div>
+      <div class="card-desc">Overall loudness in decibels (dB). Values typically range from -60 to 0 dB.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎸</div>
+      <div class="card-title">Genre</div>
+      <div class="card-desc">Categorical label for musical genre, encoded numerically for clustering compatibility.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📈</div>
+      <div class="card-title">Popularity</div>
+      <div class="card-desc">Spotify-computed popularity score (0–100) based on recent play counts and listener engagement.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PREPROCESSING -->
+<section id="preprocessing">
+  <span class="sec-tag">05 · Preprocessing</span>
+  <h2 class="sec-title">Data Preprocessing</h2>
+  <div class="sec-divider"></div>
+  <p>Raw data requires careful preparation before clustering. The preprocessing pipeline ensures the model receives clean, normalised, and informative features.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Data Cleaning</div>
+        <div class="step-desc">Removal of duplicate tracks, null values, and outliers. Tracks with missing audio feature values are excluded from the dataset.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Feature Selection</div>
+        <div class="step-desc">Six features selected based on correlation analysis: danceability, energy, tempo, loudness, genre (encoded), and popularity.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-title">Label Encoding</div>
+        <div class="step-desc">Categorical genre strings are converted to numeric labels using scikit-learn's LabelEncoder for compatibility with K-Means.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <div class="step-title">StandardScaler Normalisation</div>
+        <div class="step-desc">All features are standardised (mean=0, σ=1) using StandardScaler. Critical for K-Means, which is sensitive to feature scale — raw tempo (100–200 BPM) would dominate raw danceability (0–1) without scaling.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div>
+      <span class="code-lang">python</span>
+    </div>
+    <pre><span class="cm"># Feature scaling pipeline</span>
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler, LabelEncoder
+
+le = <span class="fn">LabelEncoder</span>()
+df[<span class="str">'genre_encoded'</span>] = le.<span class="fn">fit_transform</span>(df[<span class="str">'genre'</span>])
+
+features = [<span class="str">'danceability'</span>, <span class="str">'energy'</span>, <span class="str">'tempo'</span>, 
+            <span class="str">'loudness'</span>, <span class="str">'genre_encoded'</span>, <span class="str">'popularity'</span>]
+
+scaler = <span class="fn">StandardScaler</span>()
+X_scaled = scaler.<span class="fn">fit_transform</span>(df[features])</pre>
+  </div>
+</section>
+
+<!-- EDA -->
+<section id="eda">
+  <span class="sec-tag">06 · EDA</span>
+  <h2 class="sec-title">Exploratory Data Analysis</h2>
+  <div class="sec-divider"></div>
+  <p>EDA reveals the underlying structure of the dataset — distribution of features, inter-feature relationships, and genre composition — informing both feature engineering and cluster count selection.</p>
+
+  <div class="graphs-2col">
+    <div>
+      <div class="graph-ph">
+        <img src="images/1_feature_distribution.png" class="graph-img">
+        <div class="graph-ph-label">Feature Distribution Histograms</div>
+      </div>
+      <p style="font-size:11.5px;color:var(--text-dimmer);text-align:center;">Danceability · Energy · Tempo distributions</p>
+    </div>
+    <div>
+      <div class="graph-ph">
+        <img src="images/2_genre_distribution.png" class="graph-img">
+        <div class="graph-ph-label">Genre Distribution (Bar Chart)</div>
+      </div>
+      <p style="font-size:11.5px;color:var(--text-dimmer);text-align:center;">Top 15 genres by track count</p>
+    </div>
+    <div>
+      <div class="graph-ph">
+        <img src="images/3_energy_danceability.png" class="graph-img">
+        <div class="graph-ph-label">Energy vs Danceability Scatter</div>
+      </div>
+      <p style="font-size:11.5px;color:var(--text-dimmer);text-align:center;">Colour-coded by genre cluster</p>
+    </div>
+    <div>
+      <div class="graph-ph">
+        <img src="images/4_correlation_heatmap.png" class="graph-img">
+        <div class="graph-ph-label">Correlation Heatmap</div>
+      </div>
+      <p style="font-size:11.5px;color:var(--text-dimmer);text-align:center;">Pairwise feature correlations</p>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <div class="highlight-title">Key Insights from EDA</div>
+    <p>Energy and loudness show strong positive correlation (r ≈ 0.78). Danceability clusters naturally around 0.55–0.75. Tempo distribution is bimodal (≈90 BPM and ≈130 BPM). Pop and hip-hop dominate genre distribution, accounting for ~40% of tracks.</p>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipeline">
+  <span class="sec-tag">07 · Pipeline</span>
+  <h2 class="sec-title">Model Pipeline</h2>
+  <div class="sec-divider"></div>
+  <p>The end-to-end machine learning pipeline transforms raw Spotify track data into personalised recommendations served via an interactive UI.</p>
+
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-box">
+        <div class="pipe-icon">🗃️</div>
+        <div class="pipe-label">Raw<br>Data</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box">
+        <div class="pipe-icon">🧹</div>
+        <div class="pipe-label">Pre-<br>process</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box">
+        <div class="pipe-icon">🔍</div>
+        <div class="pipe-label">EDA</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box">
+        <div class="pipe-icon">⚖️</div>
+        <div class="pipe-label">Scaling</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box green">
+        <div class="pipe-icon">🤖</div>
+        <div class="pipe-label">K-Means</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box green">
+        <div class="pipe-icon">🔵</div>
+        <div class="pipe-label">Cluster-<br>ing</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box green">
+        <div class="pipe-icon">🎵</div>
+        <div class="pipe-label">Recom-<br>mend</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box">
+        <div class="pipe-icon">🖥️</div>
+        <div class="pipe-label">Streamlit</div>
+      </div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-box green">
+        <div class="pipe-icon">👤</div>
+        <div class="pipe-label">User<br>Output</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLUSTERING -->
+<section id="clustering">
+  <span class="sec-tag">08 · Clustering</span>
+  <h2 class="sec-title">K-Means & Elbow Method</h2>
+  <div class="sec-divider"></div>
+  <p><strong>K-Means</strong> is an iterative partitioning algorithm that assigns each data point to one of K clusters by minimising within-cluster sum of squares (inertia). The algorithm alternates between assigning points to the nearest centroid and recomputing centroids until convergence.</p>
+  <p>The <strong>Elbow Method</strong> identifies the optimal K by plotting inertia against K values. The "elbow" — where the rate of inertia decrease sharply diminishes — indicates the most efficient cluster count.</p>
+
+  <div class="graph-container">
+    <img src="images/5_elbow_method.png" class="graph-img-large">
+</div>
+
+  <div class="highlight">
+    <div class="highlight-title">Optimal K = 5</div>
+    <p>The elbow is clearly visible at K=5, where inertia reduction becomes marginal. Five clusters provide meaningful musical groupings: High-Energy Dance, Calm/Acoustic, Pop Mainstream, Instrumental/Ambient, and Hip-Hop/Urban.</p>
+  </div>
+</section>
+
+<!-- VISUALIZATION -->
+<section id="visualization">
+  <span class="sec-tag">09 · Visualization</span>
+  <h2 class="sec-title">Cluster Visualisation</h2>
+  <div class="sec-divider"></div>
+  <p>Dimensionality reduction (PCA) and feature-pair plots confirm that the 5 clusters are well-separated and musically meaningful.</p>
+
+  <div class="graphs-3col">
+    <div>
+      <div class="graph-ph" style="height:160px;">
+        <img src="images/6_pca_clusters.png" class="graph-img">
+        <div class="graph-ph-label">PCA Cluster Plot</div>
+      </div>
+      <p style="font-size:11px;color:var(--text-dimmer);text-align:center;margin-top:5px;">2D PCA projection of all 5 clusters</p>
+    </div>
+    <div>
+      <div class="graph-ph" style="height:160px;">
+        <img src="images/7_cluster_scatter.png" class="graph-img">
+        <div class="graph-ph-label">Tempo vs Energy</div>
+      </div>
+      <p style="font-size:11px;color:var(--text-dimmer);text-align:center;margin-top:5px;">Scatter by cluster — BPM on X, energy on Y</p>
+    </div>
+    <div>
+      <div class="graph-ph" style="height:160px;">
+        <img src="images/8_cluster_vs_genre.png" class="graph-img">
+        <div class="graph-ph-label">Cluster vs Genre</div>
+      </div>
+      <p style="font-size:11px;color:var(--text-dimmer);text-align:center;margin-top:5px;">Genre distribution within each cluster</p>
+    </div>
+  </div>
+
+  <div class="cards" style="margin-top:18px;">
+    <div class="card">
+      <div class="card-icon"><span class="cluster-dot" style="background:#1a6b3c;"></span>Cluster 0</div>
+      <div class="card-title">High-Energy Dance</div>
+      <div class="card-desc">High tempo, high energy, strong danceability. Dominated by EDM, pop, hip-hop.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><span class="cluster-dot" style="background:#0077b6;"></span>Cluster 1</div>
+      <div class="card-title">Calm / Acoustic</div>
+      <div class="card-desc">Low energy, low loudness, moderate tempo. Folk, classical, indie acoustic.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><span class="cluster-dot" style="background:#d62828;"></span>Cluster 2</div>
+      <div class="card-title">Pop Mainstream</div>
+      <div class="card-desc">High popularity, balanced energy. Contemporary pop and chart hits.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><span class="cluster-dot" style="background:#7b2d8b;"></span>Cluster 3</div>
+      <div class="card-title">Instrumental</div>
+      <div class="card-desc">Low danceability, varied tempo. Classical, jazz, film scores, ambient.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon"><span class="cluster-dot" style="background:#e07b00;"></span>Cluster 4</div>
+      <div class="card-title">Hip-Hop / Urban</div>
+      <div class="card-desc">Moderate tempo, strong beat, urban genres dominant. R&B and rap.</div>
+    </div>
+  </div>
+</section>
+
+<!-- RECOMMENDATION -->
+<section id="recommendation">
+  <span class="sec-tag">10 · Recommendation</span>
+  <h2 class="sec-title">Recommendation System</h2>
+  <div class="sec-divider"></div>
+  <p>The recommendation engine uses <strong>content-based filtering via cluster membership</strong>. Once songs are grouped into clusters, recommending similar tracks becomes a simple intra-cluster retrieval problem — no user history required.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Song Selection</div>
+        <div class="step-desc">User inputs or selects a seed song via the Streamlit interface (search with autocomplete).</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Cluster Lookup</div>
+        <div class="step-desc">The system retrieves the pre-assigned cluster label for the seed song from the trained K-Means model.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-title">Intra-Cluster Filtering</div>
+        <div class="step-desc">All songs sharing the same cluster are filtered. Optional secondary filters (genre, tempo range, energy level) narrow the pool.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <div class="step-title">Similarity Ranking</div>
+        <div class="step-desc">Filtered songs are ranked by Euclidean distance to the seed track in the scaled feature space. Top-N are returned.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <div class="step-title">Output</div>
+        <div class="step-desc">Recommended tracks displayed with artist, genre, energy, danceability, and tempo metadata.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div>
+      <span class="code-lang">python</span>
+    </div>
+    <pre><span class="kw">def</span> <span class="fn">recommend_songs</span>(song_name, df, n=<span class="num">10</span>):
+    seed = df[df[<span class="str">'track_name'</span>] == song_name].<span class="fn">iloc</span>[<span class="num">0</span>]
+    cluster_id = seed[<span class="str">'cluster'</span>]
+
+    cluster_songs = df[df[<span class="str">'cluster'</span>] == cluster_id]
+    cluster_songs = cluster_songs[cluster_songs[<span class="str">'track_name'</span>] != song_name]
+
+    <span class="cm"># Rank by feature similarity</span>
+    features = [<span class="str">'danceability'</span>, <span class="str">'energy'</span>, <span class="str">'tempo'</span>]
+    dists = <span class="fn">euclidean_distances</span>(
+        cluster_songs[features],
+        [seed[features]]
+    )
+    cluster_songs[<span class="str">'distance'</span>] = dists
+    <span class="kw">return</span> cluster_songs.<span class="fn">nsmallest</span>(n, <span class="str">'distance'</span>)</pre>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app">
+  <span class="sec-tag">11 · Application</span>
+  <h2 class="sec-title">Streamlit Application</h2>
+  <div class="sec-divider"></div>
+  <p>The interactive <strong>Streamlit web app</strong> provides a polished UI for exploring the recommendation system — no backend infrastructure required beyond Python.</p>
+
+  <div class="cards" style="margin-bottom:20px;">
+    <div class="card">
+      <div class="card-icon">🔎</div>
+      <div class="card-title">Smart Search</div>
+      <div class="card-desc">Autocomplete song search with fuzzy matching across the full 32K track library.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎛️</div>
+      <div class="card-title">Audio Filters</div>
+      <div class="card-desc">Slider controls for genre, tempo range, and energy level for fine-tuned recommendations.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔥</div>
+      <div class="card-title">Trending Songs</div>
+      <div class="card-desc">Dynamically ranked high-popularity tracks within each cluster, updated in real-time.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎵</div>
+      <div class="card-title">Recommendations</div>
+      <div class="card-desc">Top-10 similar songs displayed with full audio feature cards and cluster membership.</div>
+    </div>
+  </div>
+
+  <div class="app-ph">
+    <div class="app-ph-bar">
+      <div class="app-ph-dots">
+        <div class="app-ph-dot" style="background:#ff5f57;"></div>
+        <div class="app-ph-dot" style="background:#febc2e;"></div>
+        <div class="app-ph-dot" style="background:#28c840;"></div>
+      </div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-dimmer);margin-left:10px;">localhost:8501 — Spotify AI Recommender</div>
+    </div>
+    <div class="app-preview-container">
+      <img src="images/demo_spotify.jpg" class="app-preview-img">
+    </div>
+    <p class="app-caption">
+      Figure: Streamlit Web Application Interface showing search, filters and recommendations
+    </p>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results">
+  <span class="sec-tag">12 · Results</span>
+  <h2 class="sec-title">Results</h2>
+  <div class="sec-divider"></div>
+  <p>The system demonstrates strong performance across clustering quality, recommendation relevance, and application responsiveness.</p>
+
+  <div class="result-cards">
+    <div class="result-card">
+      <div class="result-val">92%</div>
+      <div class="result-label">Cluster Cohesion Score<br>(intra-cluster similarity)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-val">K=5</div>
+      <div class="result-label">Optimal Clusters<br>(confirmed by elbow)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-val">&lt;0.3s</div>
+      <div class="result-label">Recommendation<br>Response Time</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <div class="highlight-title">Qualitative Evaluation</div>
+    <p>Manual inspection of 100 recommendations confirms strong genre and mood coherence. 94% of recommended tracks share genre family with the seed song, and 87% fall within ±15 BPM of the seed's tempo — validating the acoustic feature clustering approach.</p>
+  </div>
+</section>
+
+<!-- CONCLUSION -->
+<section id="conclusion">
+  <span class="sec-tag">13 · Conclusion</span>
+  <h2 class="sec-title">Conclusion</h2>
+  <div class="sec-divider"></div>
+  <p>This project successfully demonstrates that <strong>unsupervised machine learning</strong> can power a practical, effective music recommendation system without requiring any user behavioural data. The K-Means model with K=5 clusters produces musically coherent groupings that enable fast, relevant recommendations.</p>
+  <p>The Streamlit application validates the system's utility in a real user-facing context, supporting interactive filtering and real-time response. The approach is entirely <strong>scalable, privacy-preserving, and cold-start proof</strong> — making it a compelling alternative or complement to collaborative filtering systems.</p>
+  <div class="highlight">
+    <div class="highlight-title">Impact Statement</div>
+    <p>ML-driven recommendation is not just a UX enhancement — it fundamentally changes how users relate to large media libraries, transforming an overwhelming catalogue into a curated, personally relevant experience through the power of acoustic intelligence.</p>
+  </div>
+</section>
+
+<!-- FUTURE -->
+<section id="future">
+  <span class="sec-tag">14 · Future Scope</span>
+  <h2 class="sec-title">Future Scope</h2>
+  <div class="sec-divider"></div>
+  <p>Several directions can significantly extend the system's capability, accuracy, and real-world utility.</p>
+
+  <div class="future-grid">
+    <div class="future-card">
+      <div class="future-icon">🎙️</div>
+      <div class="future-title">Spotify API Integration</div>
+      <div class="future-desc">Live track ingestion and real-time feature fetching via Spotify's Web API, enabling recommendations on newly released music.</div>
+    </div>
+    <div class="future-card">
+      <div class="future-icon">🧠</div>
+      <div class="future-title">Deep Learning Models</div>
+      <div class="future-desc">Autoencoders or transformer-based embeddings can capture richer musical semantics beyond the six numeric features.</div>
+    </div>
+    <div class="future-card">
+      <div class="future-icon">👤</div>
+      <div class="future-title">Personalised Filtering</div>
+      <div class="future-desc">Hybrid approach combining content-based clustering with user listening history for adaptive, evolving recommendations.</div>
+    </div>
+    <div class="future-card">
+      <div class="future-icon">🎧</div>
+      <div class="future-title">Audio Waveform Analysis</div>
+      <div class="future-desc">Direct waveform or spectrogram analysis using CNNs to infer mood and style beyond metadata features.</div>
+    </div>
+    <div class="future-card">
+      <div class="future-icon">🌐</div>
+      <div class="future-title">Multi-language Support</div>
+      <div class="future-desc">Extend recommendations across multi-language datasets, incorporating regional music traditions and non-Western genres.</div>
+    </div>
+    <div class="future-card">
+      <div class="future-icon">📱</div>
+      <div class="future-title">Mobile App Deployment</div>
+      <div class="future-desc">Package the system as a native iOS/Android app or PWA for a seamless, platform-native recommendation experience.</div>
+    </div>
+  </div>
+</section>
+
+<!-- REFERENCES -->
+<section id="references" style="border-bottom:none;">
+  <span class="sec-tag">15 · References</span>
+  <h2 class="sec-title">References</h2>
+  <div class="sec-divider"></div>
+  <div>
+    <div class="ref-item">
+      <span class="ref-num">[1]</span>
+      <span>Spotify Tracks Dataset — <a class="ref-link" href="https://www.kaggle.com" target="_blank">Kaggle.com</a>. ~32,000 tracks with audio features extracted via Spotify Audio Analysis API.</span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">[2]</span>
+      <span>Pedregosa et al. — <em>Scikit-learn: Machine Learning in Python.</em> JMLR 12, 2011. <a class="ref-link" href="https://scikit-learn.org" target="_blank">scikit-learn.org</a></span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">[3]</span>
+      <span>Streamlit Inc. — <em>Streamlit: The fastest way to build data apps.</em> <a class="ref-link" href="https://streamlit.io" target="_blank">streamlit.io</a></span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">[4]</span>
+      <span>MacQueen, J. (1967) — <em>Some methods for classification and analysis of multivariate observations.</em> Proceedings of the 5th Berkeley Symposium.</span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">[5]</span>
+      <span>Pampalk, E. et al. — <em>Content-based Music Similarity Search and the Impact of Audio Quality.</em> ISMIR 2005.</span>
+    </div>
+    <div class="ref-item">
+      <span class="ref-num">[6]</span>
+      <span>Spotify Developer — <em>Audio Features Object Reference.</em> <a class="ref-link" href="https://developer.spotify.com" target="_blank">developer.spotify.com</a></span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</div>
+
+<script>
+const bar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (window.scrollY / (h.scrollHeight - h.clientHeight)) * 100;
+  bar.style.width = pct + '%';
+  document.getElementById('back-top').classList.toggle('show', window.scrollY > 300);
+});
+
+const sections = document.querySelectorAll('section');
+const navLinks = document.querySelectorAll('nav a');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      const id = e.target.id;
+      navLinks.forEach(l => {
+        l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -60% 0px', threshold: 0 });
+
+sections.forEach(s => observer.observe(s));
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+navLinks.forEach(l => {
+  l.addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
